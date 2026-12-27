@@ -8,7 +8,7 @@ Web app para seguir el plan de estudio de una carrera universitaria: materias, c
 
 ## Cómo abrir el prototipo
 
-1. Abrí `prototype/index.html` con doble clic (o arrastralo al navegador).
+1. Abrí `docs/prototype/index.html` con doble clic (o arrastralo al navegador).
 2. No requiere servidor ni conexión a internet.
 
 El prototipo guarda tu progreso en el `localStorage` del navegador. Podés exportar/importar un respaldo en JSON desde el menú **Datos**.
