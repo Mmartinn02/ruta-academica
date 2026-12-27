@@ -1,6 +1,6 @@
 # Notas del prototipo
 
-Documento basado en la lectura del código de `prototype/index.html` (prototipo de una sola página, sin librerías externas). No describe funciones que no estén en el código.
+Documento basado en la lectura del código de `docs/prototype/index.html` (prototipo de una sola página, sin librerías externas). No describe funciones que no estén en el código.
 
 ## Vistas
 
