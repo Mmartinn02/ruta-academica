@@ -1,0 +1,2615 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RutaAcadémica — Maqueta Interactiva</title>
+  <style>
+    /* =========================================================
+       DESIGN TOKENS (Editá estos colores para probar estilos)
+       ========================================================= */
+    :root {
+      --header-h: 64px;
+
+      --bg-app: #f5f7fb;
+      --bg-surface: #ffffff;
+      --bg-subtle: #eef2f7;
+      --bg-hover: #e6ecf5;
+      --border: #dce3ee;
+      --text-main: #182230;
+      --text-muted: #4f5d70;
+      --text-soft: #566376;
+
+      /* Marca / Acción */
+      --primary: #3b5bdb;
+      --primary-soft: #edf2ff;
+      --accent: #7048e8;
+
+      /* Barras y leyenda (tema claro) */
+      --seg-ok: #0ca678;
+      --seg-reg: #f59f00;
+      --seg-cur: #228be6;
+
+      /* Semántica de Estados */
+      --ok-bg: #e6f7ef;
+      --ok-border: #74d9a7;
+      --ok-text: #0f7645;
+
+      --info-bg: #e7f1ff;
+      --info-border: #7cb3ff;
+      --info-text: #1b56b3;
+
+      --warn-bg: #fff5e0;
+      --warn-border: #f5b942;
+      --warn-text: #8c5600;
+
+      --danger-bg: #fdecec;
+      --danger-border: #f28b8b;
+      --danger-text: #b42318;
+
+      --neutral-bg: #f1f4f9;
+      --neutral-border: #cfd8e5;
+      --neutral-text: #4f5d70;
+
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.06);
+      --shadow-md: 0 8px 24px rgba(16, 24, 40, 0.08);
+      --transition: 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg-app: #0f141d;
+      --bg-surface: #171e2b;
+      --bg-subtle: #1f2838;
+      --bg-hover: #263144;
+      --border: #2a3548;
+      --text-main: #eef2f7;
+      --text-muted: #b2becf;
+      --text-soft: #9aa8bc;
+
+      --primary: #6685ff;
+      --primary-soft: rgba(102, 133, 255, 0.14);
+      --accent: #9775fa;
+
+      /* Barras y leyenda (tema oscuro) */
+      --seg-ok: #20c997;
+      --seg-reg: #fcc419;
+      --seg-cur: #4dabf7;
+
+      --ok-bg: rgba(32, 201, 151, 0.14);
+      --ok-border: rgba(32, 201, 151, 0.45);
+      --ok-text: #63e6be;
+
+      --info-bg: rgba(77, 171, 247, 0.14);
+      --info-border: rgba(77, 171, 247, 0.45);
+      --info-text: #74c0fc;
+
+      --warn-bg: rgba(252, 196, 25, 0.14);
+      --warn-border: rgba(252, 196, 25, 0.45);
+      --warn-text: #ffd43b;
+
+      --danger-bg: rgba(255, 107, 107, 0.14);
+      --danger-border: rgba(255, 107, 107, 0.45);
+      --danger-text: #ffa8a8;
+
+      --neutral-bg: #1e2636;
+      --neutral-border: #323e54;
+      --neutral-text: #b2becf;
+
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.4);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: 16px;
+      background: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.45;
+      min-height: 100vh;
+      transition: background-color var(--transition), color var(--transition);
+    }
+
+    .icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .icon-sm {
+      width: 14px;
+      height: 14px;
+    }
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Focus accesible global */
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    /* ---------------- STICKY HEADER SHELL ---------------- */
+    .sticky-shell {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    /* ---------------- SIMULATION BANNER ---------------- */
+    .sim-banner {
+      display: none;
+      background: linear-gradient(90deg, #e67700, #d9480f);
+      color: #fff;
+      padding: 8px 24px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .sim-banner.active { display: flex; }
+    .sim-banner-text {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sim-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* ---------------- TOPBAR ---------------- */
+    .topbar {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+    .brand-info { min-width: 0; }
+    .brand-info h1 { font-size: 1rem; font-weight: 700; }
+    .brand-info span { font-size: 0.78rem; color: var(--text-muted); display: block; }
+
+    .nav-tabs {
+      display: flex;
+      background: var(--bg-subtle);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      gap: 4px;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color var(--transition), color var(--transition), box-shadow var(--transition);
+    }
+    .nav-btn:hover { color: var(--text-main); }
+    .nav-btn.active {
+      background: var(--bg-surface);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .top-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color var(--transition), border-color var(--transition), color var(--transition);
+    }
+    .btn:hover { background: var(--bg-hover); }
+    .btn-sim-active {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+    .btn-white {
+      background: rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.45);
+      color: #fff;
+    }
+    .btn-white:hover { background: rgba(255,255,255,0.32); }
+
+    /* ---------------- DROPDOWN MENÚ DATOS ---------------- */
+    .dropdown { position: relative; }
+    .dropdown-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      min-width: 215px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      padding: 6px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .dropdown-menu[hidden] { display: none; }
+    .dropdown-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      text-align: left;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background-color var(--transition), color var(--transition);
+    }
+    .dropdown-item:hover,
+    .dropdown-item:focus-visible {
+      background: var(--bg-hover);
+      outline: none;
+    }
+    .dropdown-item:focus-visible {
+      box-shadow: inset 0 0 0 2px var(--primary);
+    }
+    .dropdown-item-danger { color: var(--danger-text); }
+    .dropdown-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 2px;
+    }
+
+    /* ---------------- LAYOUT CONTAINERS ---------------- */
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .view { display: none; animation: fadeIn 0.22s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .card-title-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ---------------- BENTO DASHBOARD ---------------- */
+    .bento-top {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .next-step-card {
+      margin-bottom: 16px;
+      border-color: var(--primary);
+      background: linear-gradient(135deg, var(--bg-surface), var(--primary-soft));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .next-step-body h3 {
+      font-size: 0.95rem;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+    .next-step-body p {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .bento-bottom {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 16px;
+    }
+    .big-stat {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .big-stat .pct {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+    .big-stat .sub {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      height: 12px;
+      background: var(--bg-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+    .progress-seg-ok { background: var(--seg-ok); transition: width 0.45s ease; }
+    .progress-seg-reg { background: var(--seg-reg); transition: width 0.45s ease; }
+    .progress-seg-cur { background: var(--seg-cur); transition: width 0.45s ease; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 12px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .dot-ok { background: var(--seg-ok); }
+    .dot-reg { background: var(--seg-reg); }
+    .dot-cur { background: var(--seg-cur); }
+
+    .year-row { margin-bottom: 14px; }
+    .year-row:last-child { margin-bottom: 0; }
+    .year-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .alert-item {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .alert-item.warn { background: var(--warn-bg); border-color: var(--warn-border); }
+    .alert-item.danger { background: var(--danger-bg); border-color: var(--danger-border); }
+    .alert-item.info { background: var(--info-bg); border-color: var(--info-border); }
+    .alert-item h4 {
+      font-size: 0.86rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .alert-item p { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* ---------------- SPLIT VIEW: MAPA + FICHA ---------------- */
+    .split-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 18px;
+      align-items: start;
+    }
+    .map-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      background: var(--bg-subtle);
+      border-radius: var(--radius-sm);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+    .map-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .swatch-line {
+      width: 22px;
+      height: 0;
+      border-top: 2px solid var(--text-soft);
+      display: inline-block;
+    }
+    .swatch-line.dashed {
+      border-top-style: dashed;
+    }
+    .swatch-border {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      border: 2px solid var(--border);
+      background: var(--bg-surface);
+      display: inline-block;
+    }
+    .swatch-border.prev { border-color: var(--accent); }
+    .swatch-border.next { border-color: var(--ok-border); }
+
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-muted);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background-color var(--transition), border-color var(--transition), color var(--transition);
+    }
+    .pill.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .graph-viewport {
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+    .graph-canvas {
+      position: relative;
+      display: flex;
+      gap: 44px;
+      min-width: max-content;
+      padding: 10px 6px;
+    }
+    .graph-lines {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .line-draw-solid {
+      animation: drawSolidLine 0.35s ease;
+    }
+    .line-draw-dashed {
+      animation: drawDashedLine 0.4s ease;
+    }
+    @keyframes drawSolidLine {
+      from { stroke-dashoffset: var(--line-len, 120); }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes drawDashedLine {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .year-col {
+      position: relative;
+      z-index: 2;
+      width: 224px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .year-col-header {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 6px 10px;
+      background: var(--bg-subtle);
+      border-radius: var(--radius-sm);
+      text-align: center;
+    }
+
+    .node-card {
+      width: 100%;
+      text-align: left;
+      font: inherit;
+      color: inherit;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      cursor: pointer;
+      transition: transform var(--transition), box-shadow var(--transition), opacity var(--transition), border-color var(--transition);
+      position: relative;
+    }
+    .node-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+    .node-card.selected {
+      box-shadow: 0 0 0 3px var(--primary-soft), var(--shadow-md);
+      border-color: var(--primary) !important;
+    }
+    .node-card.dimmed { opacity: 0.34; }
+    .node-card.related-prev { border-color: var(--accent) !important; }
+    .node-card.related-next { border-color: var(--ok-border) !important; }
+
+    @keyframes pulseUnlock {
+      0% { box-shadow: 0 0 0 0 rgba(59, 91, 219, 0.45); transform: scale(1); }
+      50% { box-shadow: 0 0 0 8px rgba(59, 91, 219, 0); transform: scale(1.02); }
+      100% { box-shadow: 0 0 0 0 rgba(59, 91, 219, 0); transform: scale(1); }
+    }
+    .node-card.pulse-unlock {
+      animation: pulseUnlock 0.65s ease;
+    }
+
+    .node-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+      font-size: 0.75rem;
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+    .node-title { font-size: 0.88rem; font-weight: 700; margin-bottom: 8px; }
+    .node-badges { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      font-variant-numeric: tabular-nums;
+    }
+    .st-aprobada { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+    .st-regular { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
+    .st-cursando { background: var(--info-bg); border-color: var(--info-border); color: var(--info-text); }
+    .st-recursando { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-text); }
+    .st-bloqueada { background: var(--neutral-bg); border-color: var(--neutral-border); color: var(--neutral-text); }
+    .st-habilitada { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    .st-sim { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
+
+    .critical-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--bg-subtle);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ---------------- FICHA DE MATERIA (PANEL LATERAL / BOTTOM SHEET) ---------------- */
+    .drawer-backdrop {
+      display: none;
+    }
+    .drawer {
+      position: sticky;
+      top: calc(var(--header-h, 64px) + 18px);
+      max-height: calc(100vh - var(--header-h, 64px) - 36px);
+      overflow-y: auto;
+    }
+    .drawer-handle {
+      display: none;
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border);
+      margin: 0 auto 12px;
+    }
+    .drawer-close-btn {
+      display: none;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .drawer-empty {
+      text-align: center;
+      padding: 28px 14px;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+    }
+    .drawer-section {
+      padding: 12px 0;
+      border-top: 1px solid var(--border);
+    }
+    .drawer-section h4 {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-soft);
+      margin-bottom: 8px;
+    }
+    .form-select, .form-input {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-weight: 600;
+      font-size: 0.86rem;
+    }
+    .form-select { cursor: pointer; }
+    .field-group { margin-top: 10px; }
+    .field-label {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .notice-box {
+      margin-top: 10px;
+      padding: 9px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.78rem;
+      border: 1px solid transparent;
+    }
+    .notice-box.warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+    .notice-box.danger {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+    }
+    .notice-box ul {
+      margin: 4px 0 0 16px;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+    .meta-box {
+      background: var(--bg-subtle);
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+    }
+    .meta-box span { display: block; font-size: 0.75rem; color: var(--text-muted); }
+    .meta-box strong { font-size: 0.84rem; font-variant-numeric: tabular-nums; }
+
+    .corr-list { display: flex; flex-direction: column; gap: 6px; font-size: 0.82rem; }
+    .corr-pill {
+      width: 100%;
+      border: none;
+      font: inherit;
+      color: inherit;
+      text-align: left;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--bg-subtle);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background-color var(--transition);
+    }
+    .corr-pill:hover { background: var(--bg-hover); }
+    .corr-pill-static { cursor: default; }
+    .corr-pill-static:hover { background: var(--bg-subtle); }
+
+    /* ---------------- PLANIFICADOR ---------------- */
+    .planner-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .planner-hours-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .planner-hours-input {
+      width: 78px;
+      padding: 6px 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .planner-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .day-col {
+      background: var(--bg-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      min-height: 240px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .day-col h4 { font-size: 0.84rem; font-weight: 700; margin-bottom: 4px; }
+    .block-fixed {
+      background: var(--bg-surface);
+      border-left: 4px solid var(--primary);
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .block-study {
+      background: var(--ok-bg);
+      border-left: 4px solid var(--seg-ok);
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+    }
+    .block-exam {
+      background: var(--warn-bg);
+      border-left: 4px solid var(--seg-reg);
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+    }
+    .block-danger {
+      background: var(--danger-bg);
+      border-left: 4px solid var(--danger-border);
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+    }
+    .block-time { font-variant-numeric: tabular-nums; }
+
+    /* ---------------- RESPONSIVE ---------------- */
+    @media (max-width: 1200px) {
+      .planner-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 1080px) {
+      .bento-top, .bento-bottom { grid-template-columns: 1fr; }
+      .split-layout { grid-template-columns: 1fr; }
+
+      .drawer-backdrop.open {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 20, 29, 0.45);
+        z-index: 50;
+      }
+      .drawer {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        top: auto;
+        max-height: 78vh;
+        border-radius: 20px 20px 0 0;
+        z-index: 55;
+        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.22);
+        transition: transform var(--transition);
+      }
+      .drawer.drawer-hidden-mobile {
+        display: none;
+      }
+      .drawer-handle {
+        display: block;
+      }
+      .drawer-close-btn {
+        display: inline-flex;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .planner-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 700px) {
+      .sticky-shell {
+        position: static;
+      }
+      .topbar {
+        padding: 10px 14px;
+        gap: 8px;
+      }
+      .brand {
+        flex: 1 1 100%;
+      }
+      .brand-info h1 {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .brand-info span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .nav-tabs {
+        width: 100%;
+      }
+      .nav-btn {
+        padding: 6px 10px;
+        font-size: 0.82rem;
+      }
+      .container {
+        padding: 14px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .planner-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="stickyShell" class="sticky-shell">
+    <!-- BANNER DE SIMULACIÓN -->
+    <div id="simBanner" class="sim-banner">
+      <span class="sim-banner-text">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        MODO SIMULACIÓN "¿Qué pasa si?": los cambios que hagas acá no afectan tu historial real.
+      </span>
+      <div class="sim-actions">
+        <button id="applySimBtn" type="button" class="btn btn-white">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+          Aplicar al historial real
+        </button>
+        <button id="resetSimBtn" type="button" class="btn btn-white">Reiniciar simulación</button>
+        <button id="exitSimBtn" type="button" class="btn btn-white">Salir sin guardar</button>
+      </div>
+    </div>
+
+    <!-- BARRA SUPERIOR -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">RA</div>
+        <div class="brand-info">
+          <h1 id="careerNameTitle">Ingeniería en Sistemas (Plan 2023)</h1>
+          <span id="careerSubtitle">Carrera activa</span>
+        </div>
+      </div>
+
+      <nav id="mainNav" class="nav-tabs" role="tablist" aria-label="Vistas principales">
+        <button id="tab-dashboard" type="button" class="nav-btn active" role="tab" aria-selected="true" aria-controls="view-dashboard" data-view="dashboard">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          Mi Avance
+        </button>
+        <button id="tab-mapa" type="button" class="nav-btn" role="tab" aria-selected="false" aria-controls="view-mapa" data-view="mapa">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.6 7.5 11 15.2M15.4 7.5 13 15.2"/></svg>
+          Mapa de Correlativas
+        </button>
+        <button id="tab-planificador" type="button" class="nav-btn" role="tab" aria-selected="false" aria-controls="view-planificador" data-view="planificador">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Planificador Semanal
+        </button>
+      </nav>
+
+      <div class="top-actions">
+        <button id="simBtn" type="button" class="btn">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v5l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-3.5L14 8V3"/></svg>
+          Simular "¿Qué pasa si?"
+        </button>
+        <div id="datosDropdown" class="dropdown">
+          <button id="datosBtn" type="button" class="btn" aria-haspopup="menu" aria-expanded="false" aria-controls="datosMenu">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            Datos
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div id="datosMenu" class="dropdown-menu" role="menu" aria-labelledby="datosBtn" hidden>
+            <button type="button" class="dropdown-item" role="menuitem" data-action="export">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Exportar JSON
+            </button>
+            <button type="button" class="dropdown-item" role="menuitem" data-action="import">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Importar JSON
+            </button>
+            <div class="dropdown-divider" role="separator"></div>
+            <button type="button" class="dropdown-item dropdown-item-danger" role="menuitem" data-action="reset-example">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+              Restablecer ejemplo
+            </button>
+          </div>
+          <input id="importFileInput" type="file" accept=".json,application/json" hidden />
+        </div>
+        <button id="themeBtn" type="button" class="btn">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          Tema
+        </button>
+      </div>
+    </header>
+  </div>
+
+  <main class="container">
+
+    <!-- ===================== VISTA 1: MI AVANCE ===================== -->
+    <section id="view-dashboard" class="view active" role="tabpanel" aria-labelledby="tab-dashboard">
+      <div class="bento-top">
+        <div class="card">
+          <div class="card-title">
+            <span>Progreso general de la carrera</span>
+            <span id="avgBadge" class="badge st-habilitada tabular">Promedio general: —</span>
+          </div>
+          <div class="big-stat">
+            <span id="overallPct" class="pct tabular">0%</span>
+            <span id="overallCounts" class="sub tabular">0 de 0 materias aprobadas</span>
+          </div>
+          <div class="progress-track">
+            <div id="barOk" class="progress-seg-ok" style="width:0%"></div>
+            <div id="barReg" class="progress-seg-reg" style="width:0%"></div>
+            <div id="barCur" class="progress-seg-cur" style="width:0%"></div>
+          </div>
+          <div class="legend">
+            <div class="legend-item"><span class="dot dot-ok"></span> Aprobada / Promocionada</div>
+            <div class="legend-item"><span class="dot dot-reg"></span> Regularizada (final pendiente)</div>
+            <div class="legend-item"><span class="dot dot-cur"></span> Cursando ahora</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span class="card-title-label">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+              Título Intermedio
+            </span>
+          </div>
+          <p id="intermedioDesc" style="font-size:0.84rem; color:var(--text-muted); margin-bottom:10px;"></p>
+          <div id="intermedioStatus" class="tabular" style="font-size:1.3rem; font-weight:800; color:var(--primary); margin-bottom:8px;">—</div>
+          <div class="progress-track">
+            <div id="barIntermedio" class="progress-seg-ok" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div id="tesisCard" class="card">
+          <!-- Se renderiza dinámicamente desde los datos -->
+        </div>
+      </div>
+
+      <!-- TARJETA PRÓXIMO PASO RECOMENDADO -->
+      <div id="nextStepCard" class="card next-step-card"></div>
+
+      <div class="bento-bottom">
+        <div class="card">
+          <div class="card-title">Avance por año académico</div>
+          <div id="yearBars"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Alertas y próximos vencimientos</div>
+          <div id="alertsList"></div>
+          <button id="dashboardToMapBtn" type="button" class="btn" style="width:100%; justify-content:center; margin-top:6px;">
+            Abrir mapa interactivo para probar cambios
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== VISTA 2: MAPA + FICHERO ===================== -->
+    <section id="view-mapa" class="view" role="tabpanel" aria-labelledby="tab-mapa">
+      <div class="split-layout">
+        <!-- ZONA A: GRAFO -->
+        <div class="card">
+          <div class="map-toolbar">
+            <div>
+              <h2 style="font-size:1rem; font-weight:700;">Mapa mental de correlativas</h2>
+              <span style="font-size:0.78rem; color:var(--text-muted);">Hacé clic en una materia para ver qué la bloquea y qué habilita. Esc o clic en el fondo para limpiar.</span>
+            </div>
+            <div id="filterPills" class="filter-pills">
+              <button type="button" class="pill active" data-filter="all">Todas</button>
+              <button type="button" class="pill" data-filter="habilitada">Habilitadas hoy</button>
+              <button type="button" class="pill" data-filter="cursando">Cursando</button>
+              <button type="button" class="pill" data-filter="regular">Final pendiente</button>
+              <button id="clearSelBtn" type="button" class="pill" hidden>
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                Limpiar selección
+              </button>
+            </div>
+          </div>
+
+          <div class="map-legend" aria-label="Leyenda del mapa de correlativas">
+            <span class="map-legend-item"><span class="swatch-line" aria-hidden="true"></span> Correlativa para cursar (regular)</span>
+            <span class="map-legend-item"><span class="swatch-line dashed" aria-hidden="true"></span> Para rendir final (aprobada)</span>
+            <span class="map-legend-item"><span class="swatch-border prev" aria-hidden="true"></span> Materia previa</span>
+            <span class="map-legend-item"><span class="swatch-border next" aria-hidden="true"></span> Materia posterior</span>
+          </div>
+
+          <div id="graphViewport" class="graph-viewport">
+            <div id="graphCanvas" class="graph-canvas">
+              <svg id="graphLines" class="graph-lines"></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- ZONA B: FICHA DE MATERIA -->
+        <div id="drawerBackdrop" class="drawer-backdrop" aria-hidden="true"></div>
+        <aside id="subjectDrawer" class="card drawer drawer-hidden-mobile" aria-label="Ficha de materia"></aside>
+      </div>
+    </section>
+
+    <!-- ===================== VISTA 3: PLANIFICADOR ===================== -->
+    <section id="view-planificador" class="view" role="tabpanel" aria-labelledby="tab-planificador">
+      <div id="plannerContent" class="card">
+        <!-- Se renderiza conectado al estado actual -->
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================
+    // CONFIGURACIÓN EDITABLE DE LA CARRERA
+    // =========================================================
+    const DEFAULT_CONFIG = {
+      careerName: "Ingeniería en Sistemas (Plan 2023)",
+      intermediateTitleName: "Analista Programador",
+      intermediateThreshold: 6,
+      thesisSubjectId: "tesis",
+      thesisMode: "Proyecto integrador + defensa oral"
+    };
+
+    const STORAGE_KEY = "rutaAcademica_realState_v1";
+
+    // =========================================================
+    // DATOS DE EJEMPLO (Simulan un plan de carrera real)
+    // =========================================================
+    const initialSubjects = [
+      // 1° AÑO
+      {
+        id: "am1", code: "MAT-101", name: "Análisis Matemático I", year: 1, term: "1.º Cuatrimestre",
+        status: "regular", grade: null, attempts: 1, promo: true, promoMin: 7, partials: 2,
+        reqRegular: [], reqAprobada: [], critical: true,
+        regularidadVence: "2027-02-28",
+        biblio: "Stewart - Cálculo de una variable (Cap. 1 al 6)"
+      },
+      {
+        id: "alg1", code: "SIS-101", name: "Algoritmos y Est. de Datos I", year: 1, term: "1.º Cuatrimestre",
+        status: "aprobada", grade: 8, attempts: 1, promo: true, promoMin: 7, partials: 2,
+        reqRegular: [], reqAprobada: [], critical: true,
+        regularidadVence: null,
+        biblio: "Cormen - Introduction to Algorithms; Apuntes cátedra"
+      },
+      {
+        id: "algb", code: "MAT-102", name: "Álgebra y Geometría", year: 1, term: "2.º Cuatrimestre",
+        status: "aprobada", grade: 7, attempts: 1, promo: false, promoMin: null, partials: 2,
+        reqRegular: [], reqAprobada: [], critical: false,
+        regularidadVence: null,
+        biblio: "Kozak - Nociones de Geometría Analítica y Álgebra Lineal"
+      },
+      {
+        id: "fis1", code: "FIS-101", name: "Física I", year: 1, term: "2.º Cuatrimestre",
+        status: "cursando", grade: null, attempts: 1, promo: true, promoMin: 8, partials: 2,
+        reqRegular: ["am1"], reqAprobada: [], critical: false,
+        regularidadVence: null,
+        biblio: "Sears Zemansky - Física Universitaria Vol. 1"
+      },
+
+      // 2° AÑO
+      {
+        id: "am2", code: "MAT-201", name: "Análisis Matemático II", year: 2, term: "1.º Cuatrimestre",
+        status: "no_cursada", grade: null, attempts: 0, promo: true, promoMin: 7, partials: 2,
+        reqRegular: ["am1", "algb"], reqAprobada: ["am1"], critical: true,
+        regularidadVence: null,
+        biblio: "Stewart - Cálculo multivariable; Guía TP 2026"
+      },
+      {
+        id: "alg2", code: "SIS-201", name: "Algoritmos y Est. de Datos II", year: 2, term: "1.º Cuatrimestre",
+        status: "cursando", grade: null, attempts: 1, promo: true, promoMin: 7, partials: 2,
+        reqRegular: ["alg1"], reqAprobada: ["alg1"], critical: true,
+        regularidadVence: null,
+        biblio: "Sedgewick - Algorithms (4th Edition)"
+      },
+      {
+        id: "prob", code: "MAT-202", name: "Probabilidad y Estadística", year: 2, term: "2.º Cuatrimestre",
+        status: "no_cursada", grade: null, attempts: 0, promo: false, promoMin: null, partials: 2,
+        reqRegular: ["am1", "algb"], reqAprobada: ["am1"], critical: false,
+        regularidadVence: null,
+        biblio: "Walpole - Probabilidad y Estadística para Ingeniería"
+      },
+
+      // 3° AÑO
+      {
+        id: "bdd", code: "SIS-301", name: "Bases de Datos", year: 3, term: "1.º Cuatrimestre",
+        status: "no_cursada", grade: null, attempts: 0, promo: true, promoMin: 7, partials: 2,
+        reqRegular: ["alg2"], reqAprobada: ["alg1"], critical: false,
+        regularidadVence: null,
+        biblio: "Silberschatz - Database System Concepts"
+      },
+      {
+        id: "ing", code: "SIS-302", name: "Ingeniería de Software", year: 3, term: "2.º Cuatrimestre",
+        status: "no_cursada", grade: null, attempts: 0, promo: false, promoMin: null, partials: 2,
+        reqRegular: ["alg2"], reqAprobada: ["alg2"], critical: false,
+        regularidadVence: null,
+        biblio: "Pressman - Ingeniería del Software"
+      },
+      {
+        id: "tesis", code: "PRY-399", name: "Proyecto Integrador / Tesis", year: 3, term: "Anual",
+        status: "no_cursada", grade: null, attempts: 0, promo: false, promoMin: null, partials: 3,
+        reqRegular: ["bdd", "ing"], reqAprobada: ["am2", "alg2"], critical: false,
+        regularidadVence: null,
+        biblio: "Reglamento de Tesis y Guía de Anteproyecto"
+      }
+    ];
+
+    // =========================================================
+    // ÍCONOS SVG INLINE (Sin emojis)
+    // =========================================================
+    const SVG_ICONS = {
+      lock: '<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+      alert: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+      info: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+      check: '<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+      clock: '<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+      file: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+      arrow: '<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>',
+      close: '<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+      compass: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
+      zap: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+      flask: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v5l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-3.5L14 8V3"/></svg>'
+    };
+
+    function iconSvg(name) {
+      return SVG_ICONS[name] || "";
+    }
+
+    // =========================================================
+    // UTILIDADES DE SEGURIDAD, FECHAS Y PERSISTENCIA
+    // =========================================================
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function cloneData(data) {
+      return JSON.parse(JSON.stringify(data));
+    }
+
+    function normalizeSubject(raw) {
+      const status = ["no_cursada", "cursando", "regular", "aprobada", "recursando"].includes(raw.status)
+        ? raw.status
+        : "no_cursada";
+      const parsedGrade = raw.grade !== null && raw.grade !== "" && Number.isFinite(Number(raw.grade))
+        ? Number(raw.grade)
+        : null;
+      const attemptsDefault = status === "no_cursada" ? 0 : (status === "recursando" ? 2 : 1);
+      const parsedAttempts = Number.isInteger(Number(raw.attempts)) && Number(raw.attempts) >= 0
+        ? Number(raw.attempts)
+        : attemptsDefault;
+
+      return {
+        id: String(raw.id),
+        code: String(raw.code || ""),
+        name: String(raw.name || "Materia sin nombre"),
+        year: Number(raw.year) || 1,
+        term: String(raw.term || ""),
+        status,
+        grade: status === "aprobada" ? parsedGrade : null,
+        attempts: parsedAttempts,
+        promo: Boolean(raw.promo),
+        promoMin: raw.promoMin != null ? Number(raw.promoMin) : null,
+        partials: Number(raw.partials) || 0,
+        reqRegular: Array.isArray(raw.reqRegular) ? raw.reqRegular.map(String) : [],
+        reqAprobada: Array.isArray(raw.reqAprobada) ? raw.reqAprobada.map(String) : [],
+        critical: Boolean(raw.critical),
+        regularidadVence: typeof raw.regularidadVence === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.regularidadVence)
+          ? raw.regularidadVence
+          : null,
+        biblio: String(raw.biblio || "")
+      };
+    }
+
+    function calcDaysUntil(dateStr) {
+      if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const target = new Date(y, m - 1, d);
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      return Math.round((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function formatDateEs(dateStr) {
+      if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return "";
+      const [y, m, d] = dateStr.split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function formatRegularityStatus(dateStr) {
+      const days = calcDaysUntil(dateStr);
+      if (days === null) return null;
+      const formatted = formatDateEs(dateStr);
+      if (days < 0) return { days, text: `Vencida el ${formatted} (hace ${Math.abs(days)} días)` };
+      if (days === 0) return { days, text: `Vence hoy (${formatted})` };
+      return { days, text: `Vence el ${formatted} (en ${days} ${days === 1 ? "día" : "días"})` };
+    }
+
+    let memoryFallback = null;
+
+    function loadPersistedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const subjectsArr = Array.isArray(parsed) ? parsed : parsed?.subjects;
+          if (Array.isArray(subjectsArr) && subjectsArr.length > 0) {
+            const loadedConfig = (!Array.isArray(parsed) && parsed?.config)
+              ? { ...DEFAULT_CONFIG, ...parsed.config }
+              : { ...DEFAULT_CONFIG };
+            return {
+              subjects: subjectsArr.map(normalizeSubject),
+              config: loadedConfig
+            };
+          }
+        }
+      } catch (e) {
+        if (memoryFallback) return cloneData(memoryFallback);
+      }
+      return {
+        subjects: cloneData(initialSubjects).map(normalizeSubject),
+        config: { ...DEFAULT_CONFIG }
+      };
+    }
+
+    function saveRealState() {
+      const payload = { subjects: realState, config: careerConfig };
+      memoryFallback = cloneData(payload);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {
+        // Fallback silencioso a memoria si localStorage no está disponible
+      }
+    }
+
+    const initialLoaded = loadPersistedState();
+    let careerConfig = initialLoaded.config;
+    let realState = initialLoaded.subjects;
+    let simState = null;
+    let isSimMode = false;
+    let selectedId = null;
+    let currentFilter = "all";
+    let prevHabilitadaIds = null;
+    let plannerWeeklyHours = 14;
+
+    const getState = () => (isSimMode ? simState : realState);
+
+    // =========================================================
+    // MOTOR DE CORRELATIVAS (Lógica de desbloqueo e inconsistencias)
+    // =========================================================
+    function evaluateSubject(sub, state) {
+      const map = Object.fromEntries(state.map(s => [s.id, s]));
+
+      const missingReg = sub.reqRegular
+        .map(id => map[id])
+        .filter(req => req && req.status !== "regular" && req.status !== "aprobada");
+
+      const missingAprob = sub.reqAprobada
+        .map(id => map[id])
+        .filter(req => req && req.status !== "aprobada");
+
+      const canCursar = missingReg.length === 0;
+      const canFinal = canCursar && missingAprob.length === 0;
+
+      return { canCursar, canFinal, missingReg, missingAprob };
+    }
+
+    function getDisplayStatus(sub, evalInfo) {
+      if (sub.status === "aprobada") return { label: "Aprobada", icon: "", cls: "st-aprobada" };
+      if (sub.status === "regular") return { label: "Regularizada", icon: "", cls: "st-regular" };
+      if (sub.status === "cursando") return { label: "Cursando", icon: "", cls: "st-cursando" };
+      if (sub.status === "recursando") return { label: "Recursando", icon: "", cls: "st-recursando" };
+      if (!evalInfo.canCursar) return { label: "Bloqueada", icon: "lock", cls: "st-bloqueada" };
+      return { label: "Habilitada", icon: "", cls: "st-habilitada" };
+    }
+
+    function findSubjectInconsistencies(sub, state) {
+      const evalInfo = evaluateSubject(sub, state);
+      const upstream = [];
+      const activeStatuses = ["cursando", "recursando", "regular", "aprobada"];
+
+      if (activeStatuses.includes(sub.status) && !evalInfo.canCursar) {
+        upstream.push(`Falta regularizar: ${evalInfo.missingReg.map(m => m.name).join(", ")}`);
+      }
+      if (sub.status === "aprobada" && !evalInfo.canFinal) {
+        upstream.push(`Falta aprobar para final/promoción: ${evalInfo.missingAprob.map(m => m.name).join(", ")}`);
+      }
+
+      const downstream = state.filter(dep => {
+        if (dep.id === sub.id) return false;
+        const needsRegBroken = dep.reqRegular.includes(sub.id)
+          && activeStatuses.includes(dep.status)
+          && sub.status !== "regular"
+          && sub.status !== "aprobada";
+        const needsAprobBroken = dep.reqAprobada.includes(sub.id)
+          && dep.status === "aprobada"
+          && sub.status !== "aprobada";
+        return needsRegBroken || needsAprobBroken;
+      });
+
+      return { upstream, downstream };
+    }
+
+    function getYearsFromState(state) {
+      return [...new Set(state.map(s => s.year))].sort((a, b) => a - b);
+    }
+
+    // Cálculo dinámico de Ruta Crítica según cuántas materias destraba cada una
+    function computeDownstreamIds(startId, state) {
+      const visited = new Set();
+      const queue = [startId];
+      while (queue.length > 0) {
+        const curr = queue.shift();
+        state.forEach(s => {
+          if (s.id !== startId && !visited.has(s.id) && (s.reqRegular.includes(curr) || s.reqAprobada.includes(curr))) {
+            visited.add(s.id);
+            queue.push(s.id);
+          }
+        });
+      }
+      return visited;
+    }
+
+    function getCriticalInfo(state) {
+      const counts = new Map();
+      let maxCount = 0;
+      state.forEach(s => {
+        const count = computeDownstreamIds(s.id, state).size;
+        counts.set(s.id, count);
+        if (count > maxCount) maxCount = count;
+      });
+      const threshold = Math.max(2, Math.ceil(maxCount * 0.6));
+      const criticalIds = new Set();
+      if (maxCount >= 2) {
+        counts.forEach((count, id) => {
+          if (count >= threshold) criticalIds.add(id);
+        });
+      }
+      return { criticalIds, counts };
+    }
+
+    function computeRecommendedNextStep(state) {
+      const candidates = [];
+
+      state.forEach(sub => {
+        if (sub.status === "aprobada") return;
+        const ev = evaluateSubject(sub, state);
+        const downstream = Array.from(computeDownstreamIds(sub.id, state))
+          .map(id => state.find(s => s.id === id))
+          .filter(Boolean);
+        const pendingDownstream = downstream.filter(d => d.status !== "aprobada").length;
+        const directUnlocks = state.filter(d =>
+          d.status === "no_cursada" && (d.reqRegular.includes(sub.id) || d.reqAprobada.includes(sub.id))
+        ).length;
+
+        if (sub.status === "regular" && ev.canFinal) {
+          const days = sub.regularidadVence ? calcDaysUntil(sub.regularidadVence) : null;
+          const urgencyBonus = days !== null ? (days <= 90 ? 50 : 10) : 0;
+          candidates.push({
+            sub,
+            score: 100 + pendingDownstream * 15 + directUnlocks * 10 + urgencyBonus,
+            title: `Rendir el final de ${sub.name}`,
+            reason: `Impacto alto: destraba ${pendingDownstream} ${pendingDownstream === 1 ? "materia pendiente" : "materias pendientes"} en tu plan${days !== null ? ` y la regularidad ${days < 0 ? "está vencida" : `vence en ${days} días`}` : ""}.`
+          });
+        } else if (sub.status === "cursando" || sub.status === "recursando") {
+          candidates.push({
+            sub,
+            score: 60 + pendingDownstream * 12 + directUnlocks * 8,
+            title: `Priorizar ${sub.status === "recursando" ? "la recursada" : "la cursada"} de ${sub.name}`,
+            reason: `Su regularización/aprobación impacta sobre ${pendingDownstream} ${pendingDownstream === 1 ? "materia futura" : "materias futuras"}.`
+          });
+        } else if (sub.status === "no_cursada" && ev.canCursar) {
+          candidates.push({
+            sub,
+            score: 40 + pendingDownstream * 12 + directUnlocks * 8,
+            title: `Inscribirte a cursar ${sub.name}`,
+            reason: `Ya está habilitada y abre camino hacia ${pendingDownstream} ${pendingDownstream === 1 ? "materia" : "materias"}.`
+          });
+        }
+      });
+
+      candidates.sort((a, b) => b.score - a.score);
+      return candidates[0] || null;
+    }
+
+    // =========================================================
+    // RENDER DASHBOARD
+    // =========================================================
+    function renderHeaderMeta(totalSubjects) {
+      document.getElementById("careerNameTitle").textContent = careerConfig.careerName;
+      document.getElementById("careerSubtitle").textContent =
+        `Carrera activa • ${totalSubjects} materias • Título intermedio a las ${careerConfig.intermediateThreshold} materias + Tesis`;
+    }
+
+    function renderDashboard() {
+      const state = getState();
+      const total = state.length;
+      renderHeaderMeta(total);
+
+      const aprobadas = state.filter(s => s.status === "aprobada");
+      const regulares = state.filter(s => s.status === "regular");
+      const cursando = state.filter(s => s.status === "cursando" || s.status === "recursando");
+
+      const pctOk = total ? Math.round((aprobadas.length / total) * 100) : 0;
+      const pctReg = total ? Math.round((regulares.length / total) * 100) : 0;
+      const pctCur = total ? Math.round((cursando.length / total) * 100) : 0;
+
+      document.getElementById("overallPct").textContent = pctOk + "%";
+      document.getElementById("overallCounts").textContent =
+        `${aprobadas.length} de ${total} materias aprobadas (${regulares.length} con final pendiente)`;
+      document.getElementById("barOk").style.width = pctOk + "%";
+      document.getElementById("barReg").style.width = pctReg + "%";
+      document.getElementById("barCur").style.width = pctCur + "%";
+
+      const grades = aprobadas
+        .map(s => s.grade)
+        .filter(g => g !== null && g !== "" && Number.isFinite(Number(g)))
+        .map(Number);
+      const avg = grades.length ? (grades.reduce((a, b) => a + b, 0) / grades.length).toFixed(2) : "—";
+      document.getElementById("avgBadge").textContent = `Promedio general: ${avg}`;
+
+      // Título intermedio desde configuración
+      const threshold = Math.max(1, Number(careerConfig.intermediateThreshold) || 1);
+      const interPct = Math.min(100, Math.round((aprobadas.length / threshold) * 100));
+      document.getElementById("intermedioDesc").textContent =
+        `${careerConfig.intermediateTitleName} (requiere ${threshold} materias aprobadas)`;
+      document.getElementById("barIntermedio").style.width = interPct + "%";
+      const interEl = document.getElementById("intermedioStatus");
+      if (aprobadas.length >= threshold) {
+        interEl.innerHTML = `${iconSvg("check")} ¡Alcanzado!`;
+      } else {
+        interEl.textContent = `${aprobadas.length} / ${threshold} aprobadas`;
+      }
+
+      // Tarjeta de Tesis calculada desde los datos reales
+      const tesisCard = document.getElementById("tesisCard");
+      const map = Object.fromEntries(state.map(s => [s.id, s]));
+      const tesisSub = map[careerConfig.thesisSubjectId];
+      if (!tesisSub) {
+        tesisCard.innerHTML = `
+          <div class="card-title"><span class="card-title-label">${iconSvg("file")} Tesis / Proyecto Final</span></div>
+          <p style="font-size:0.84rem; color:var(--text-muted);">No se encontró la materia de tesis en el plan cargado.</p>
+        `;
+      } else {
+        const tesisEval = evaluateSubject(tesisSub, state);
+        const tesisDisp = getDisplayStatus(tesisSub, tesisEval);
+        const reqRegNames = tesisSub.reqRegular.map(id => map[id]?.name || id);
+        const reqAprNames = tesisSub.reqAprobada.map(id => map[id]?.name || id);
+
+        tesisCard.innerHTML = `
+          <div class="card-title"><span class="card-title-label">${iconSvg("file")} ${escapeHtml(tesisSub.name)}</span></div>
+          <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:10px;">
+            Modalidad: ${escapeHtml(careerConfig.thesisMode)}
+          </p>
+          <span class="badge ${tesisDisp.cls}">${tesisDisp.icon ? iconSvg(tesisDisp.icon) : ""}${escapeHtml(tesisDisp.label)}</span>
+          <div style="font-size:0.78rem; color:var(--text-soft); margin-top:10px;">
+            ${reqRegNames.length ? `<div><strong>Req. regular:</strong> ${escapeHtml(reqRegNames.join(", "))}</div>` : ""}
+            ${reqAprNames.length ? `<div style="margin-top:4px;"><strong>Req. aprobada:</strong> ${escapeHtml(reqAprNames.join(", "))}</div>` : ""}
+            ${!reqRegNames.length && !reqAprNames.length ? `<div>Sin correlativas previas cargadas.</div>` : ""}
+          </div>
+        `;
+      }
+
+      // Próximo paso recomendado
+      const nextStepEl = document.getElementById("nextStepCard");
+      const rec = computeRecommendedNextStep(state);
+      if (rec) {
+        nextStepEl.innerHTML = `
+          <div class="next-step-body">
+            <span class="badge st-habilitada">${iconSvg("compass")} Próximo paso recomendado</span>
+            <h3>${escapeHtml(rec.title)}</h3>
+            <p>${escapeHtml(rec.reason)}</p>
+          </div>
+          <button type="button" class="btn" data-action="open-map" data-id="${escapeHtml(rec.sub.id)}">
+            Ver en mapa
+            ${iconSvg("arrow")}
+          </button>
+        `;
+      } else {
+        nextStepEl.innerHTML = `
+          <div class="next-step-body">
+            <span class="badge st-aprobada">${iconSvg("check")} Carrera completada</span>
+            <h3>¡Tenés todas las materias del plan aprobadas!</h3>
+            <p>Podés revisar tu historial o exportar un respaldo en JSON desde el menú Datos.</p>
+          </div>
+        `;
+      }
+
+      // Barras por año derivadas de los datos (con animación real de ancho)
+      const yearContainer = document.getElementById("yearBars");
+      const years = getYearsFromState(state);
+      const existingYears = Array.from(yearContainer.querySelectorAll(".year-row")).map(el => Number(el.dataset.year));
+      const sameYears = existingYears.length === years.length && existingYears.every((y, i) => y === years[i]);
+
+      if (!sameYears) {
+        yearContainer.innerHTML = "";
+        years.forEach(yr => {
+          const row = document.createElement("div");
+          row.className = "year-row";
+          row.dataset.year = String(yr);
+          row.innerHTML = `
+            <div class="year-head">
+              <span>${yr}.º Año</span>
+              <span class="year-counts" style="color:var(--text-muted)"></span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-seg-ok" style="width:0%"></div>
+              <div class="progress-seg-reg" style="width:0%"></div>
+              <div class="progress-seg-cur" style="width:0%"></div>
+            </div>
+          `;
+          yearContainer.appendChild(row);
+        });
+      }
+
+      requestAnimationFrame(() => {
+        years.forEach(yr => {
+          const row = yearContainer.querySelector(`.year-row[data-year="${yr}"]`);
+          if (!row) return;
+          const subs = state.filter(s => s.year === yr);
+          const ok = subs.filter(s => s.status === "aprobada").length;
+          const reg = subs.filter(s => s.status === "regular").length;
+          const cur = subs.filter(s => s.status === "cursando" || s.status === "recursando").length;
+          const pOk = subs.length ? (ok / subs.length) * 100 : 0;
+          const pReg = subs.length ? (reg / subs.length) * 100 : 0;
+          const pCur = subs.length ? (cur / subs.length) * 100 : 0;
+
+          row.querySelector(".year-counts").textContent = `${ok}/${subs.length} aprobadas • ${reg} regularizadas`;
+          row.querySelector(".progress-seg-ok").style.width = `${pOk}%`;
+          row.querySelector(".progress-seg-reg").style.width = `${pReg}%`;
+          row.querySelector(".progress-seg-cur").style.width = `${pCur}%`;
+        });
+      });
+
+      // Alertas generales
+      const alertsEl = document.getElementById("alertsList");
+      alertsEl.innerHTML = "";
+
+      state
+        .filter(s => s.status === "regular" && s.regularidadVence)
+        .forEach(s => {
+          const info = formatRegularityStatus(s.regularidadVence);
+          if (!info) return;
+          const levelCls = info.days < 0 ? "danger" : "warn";
+          alertsEl.innerHTML += `
+            <div class="alert-item ${levelCls}">
+              <div>
+                <h4>${iconSvg("alert")} Final pendiente: ${escapeHtml(s.name)}</h4>
+                <p>${escapeHtml(info.text)}</p>
+              </div>
+              <button type="button" class="btn" data-action="open-map" data-id="${escapeHtml(s.id)}">Ver ficha</button>
+            </div>
+          `;
+        });
+
+      state.forEach(sub => {
+        if (sub.status === "aprobada") return;
+        const ev = evaluateSubject(sub, state);
+        if (ev.canCursar && !ev.canFinal && ev.missingAprob.length > 0) {
+          const missingNames = ev.missingAprob.map(m => m.name).join(", ");
+          alertsEl.innerHTML += `
+            <div class="alert-item info">
+              <div>
+                <h4>${iconSvg("info")} Regla de correlativa en ${escapeHtml(sub.name)}</h4>
+                <p>Podés cursarla, pero necesitás aprobar ${escapeHtml(missingNames)} para rendir su final.</p>
+              </div>
+              <button type="button" class="btn" data-action="open-map" data-id="${escapeHtml(sub.id)}">Ver</button>
+            </div>
+          `;
+        }
+      });
+
+      if (!alertsEl.innerHTML.trim()) {
+        alertsEl.innerHTML = `
+          <div class="alert-item">
+            <div>
+              <h4>${iconSvg("check")} Sin alertas urgentes</h4>
+              <p>No tenés vencimientos próximos ni bloqueos de final activos.</p>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================
+    // RENDER MAPA DE CORRELATIVAS + CLASES DE SELECCIÓN SIN REBUILD
+    // =========================================================
+    function getSelectionRelations(state) {
+      const hasSelection = selectedId !== null && state.some(s => s.id === selectedId);
+      if (!hasSelection) {
+        return { hasSelection: false, prevIds: new Set(), nextIds: new Set() };
+      }
+      const selectedSub = state.find(s => s.id === selectedId);
+      const prevIds = new Set([...(selectedSub?.reqRegular || []), ...(selectedSub?.reqAprobada || [])]);
+      const nextIds = new Set(
+        state.filter(s => s.reqRegular.includes(selectedId) || s.reqAprobada.includes(selectedId)).map(s => s.id)
+      );
+      return { hasSelection: true, prevIds, nextIds };
+    }
+
+    function updateMapSelectionClasses() {
+      const state = getState();
+      const canvas = document.getElementById("graphCanvas");
+      if (!canvas) return;
+
+      const { hasSelection, prevIds, nextIds } = getSelectionRelations(state);
+      if (selectedId !== null && !hasSelection) selectedId = null;
+
+      const clearBtn = document.getElementById("clearSelBtn");
+      if (clearBtn) clearBtn.hidden = !hasSelection;
+
+      canvas.querySelectorAll(".node-card").forEach(card => {
+        const id = card.dataset.id;
+        const passFilter = card.dataset.passFilter === "true";
+        const isSelected = hasSelection && id === selectedId;
+        const isRelated = hasSelection && (prevIds.has(id) || nextIds.has(id));
+        const dimmed = !passFilter || (hasSelection && !isSelected && !isRelated);
+
+        card.classList.toggle("selected", isSelected);
+        card.classList.toggle("related-prev", hasSelection && prevIds.has(id));
+        card.classList.toggle("related-next", hasSelection && nextIds.has(id));
+        card.classList.toggle("dimmed", dimmed);
+        card.setAttribute("aria-pressed", isSelected ? "true" : "false");
+      });
+
+      requestAnimationFrame(drawLines);
+    }
+
+    function renderMap() {
+      const state = getState();
+      const realMap = Object.fromEntries(realState.map(s => [s.id, s]));
+      const canvas = document.getElementById("graphCanvas");
+      canvas.innerHTML = `<svg id="graphLines" class="graph-lines"></svg>`;
+
+      const { criticalIds, counts } = getCriticalInfo(state);
+      const years = getYearsFromState(state);
+      const currentHabilitadaIds = new Set();
+
+      years.forEach(yr => {
+        const col = document.createElement("div");
+        col.className = "year-col";
+        col.innerHTML = `<div class="year-col-header">${yr}.º Año</div>`;
+
+        state.filter(s => s.year === yr).forEach(sub => {
+          const evalInfo = evaluateSubject(sub, state);
+          const disp = getDisplayStatus(sub, evalInfo);
+          const isHabilitada = sub.status === "no_cursada" && evalInfo.canCursar;
+          if (isHabilitada) currentHabilitadaIds.add(sub.id);
+
+          let passFilter = true;
+          if (currentFilter === "habilitada") passFilter = isHabilitada;
+          if (currentFilter === "cursando") passFilter = (sub.status === "cursando" || sub.status === "recursando");
+          if (currentFilter === "regular") passFilter = (sub.status === "regular");
+
+          const isSimulatedDiff = isSimMode && realMap[sub.id] && realMap[sub.id].status !== sub.status;
+          const isCritical = criticalIds.has(sub.id);
+          const unlockCount = counts.get(sub.id) || 0;
+          const shouldPulse = prevHabilitadaIds !== null && isHabilitada && !prevHabilitadaIds.has(sub.id);
+
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = `node-card${shouldPulse ? " pulse-unlock" : ""}`;
+          card.dataset.id = sub.id;
+          card.dataset.passFilter = passFilter ? "true" : "false";
+
+          card.innerHTML = `
+            <div class="node-top">
+              <span>${escapeHtml(sub.code)} • ${escapeHtml(sub.term)}</span>
+              ${isCritical ? `<span class="critical-tag" title="Destraba ${unlockCount} materias">Ruta crítica (${unlockCount})</span>` : ""}
+            </div>
+            <div class="node-title">${escapeHtml(sub.name)}</div>
+            <div class="node-badges">
+              <span class="badge ${disp.cls}">${disp.icon ? iconSvg(disp.icon) : ""}${escapeHtml(disp.label)}</span>
+              ${isSimulatedDiff ? `<span class="badge st-sim">Simulado</span>` : ""}
+            </div>
+          `;
+          col.appendChild(card);
+        });
+
+        canvas.appendChild(col);
+      });
+
+      prevHabilitadaIds = currentHabilitadaIds;
+      updateMapSelectionClasses();
+    }
+
+    function drawLines() {
+      const state = getState();
+      const canvas = document.getElementById("graphCanvas");
+      const svg = document.getElementById("graphLines");
+      if (!canvas || !svg) return;
+
+      const cRect = canvas.getBoundingClientRect();
+      if (cRect.width === 0 || cRect.height === 0) return;
+
+      svg.setAttribute("viewBox", `0 0 ${canvas.scrollWidth} ${canvas.scrollHeight}`);
+      svg.innerHTML = "";
+
+      const cardMap = new Map();
+      canvas.querySelectorAll(".node-card").forEach(el => {
+        cardMap.set(el.dataset.id, el);
+      });
+
+      state.forEach(sub => {
+        const deps = Array.from(new Set([...sub.reqRegular, ...sub.reqAprobada]));
+        const toEl = cardMap.get(sub.id);
+        if (!toEl) return;
+
+        deps.forEach(depId => {
+          const fromEl = cardMap.get(depId);
+          if (!fromEl) return;
+
+          const r1 = fromEl.getBoundingClientRect();
+          const r2 = toEl.getBoundingClientRect();
+
+          const x1 = r1.right - cRect.left;
+          const y1 = r1.top - cRect.top + r1.height / 2;
+          const x2 = r2.left - cRect.left;
+          const y2 = r2.top - cRect.top + r2.height / 2;
+          const mx = (x1 + x2) / 2;
+
+          const active = selectedId !== null && (sub.id === selectedId || depId === selectedId);
+          const isDashed = sub.reqAprobada.includes(depId) && !sub.reqRegular.includes(depId);
+
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          path.setAttribute("d", `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+          path.setAttribute("fill", "none");
+          path.setAttribute("stroke", active ? (depId === selectedId ? "var(--seg-ok)" : "var(--accent)") : "var(--border)");
+          path.setAttribute("stroke-width", active ? "2.6" : "1.5");
+          path.setAttribute("opacity", active ? "0.95" : "0.65");
+
+          if (isDashed) {
+            path.setAttribute("stroke-dasharray", "6 4");
+            if (active) path.classList.add("line-draw-dashed");
+          } else {
+            svg.appendChild(path);
+            if (active) {
+              const len = Math.ceil(path.getTotalLength());
+              path.style.setProperty("--line-len", `${len}`);
+              path.setAttribute("stroke-dasharray", `${len}`);
+              path.setAttribute("stroke-dashoffset", "0");
+              path.classList.add("line-draw-solid");
+            }
+            return;
+          }
+
+          svg.appendChild(path);
+        });
+      });
+    }
+
+    // =========================================================
+    // RENDER FICHA LATERAL DE MATERIA (Y BOTTOM SHEET EN MÓVIL)
+    // =========================================================
+    function renderDrawer() {
+      const state = getState();
+      const map = Object.fromEntries(state.map(s => [s.id, s]));
+      const realMap = Object.fromEntries(realState.map(s => [s.id, s]));
+      const drawer = document.getElementById("subjectDrawer");
+      const backdrop = document.getElementById("drawerBackdrop");
+
+      if (!selectedId || !map[selectedId]) {
+        drawer.classList.add("drawer-hidden-mobile");
+        if (backdrop) backdrop.classList.remove("open");
+        drawer.innerHTML = `
+          <div class="drawer-empty">
+            <h3 style="font-size:1rem; font-weight:700; color:var(--text-main); margin-bottom:6px;">Ficha de materia</h3>
+            <p>Seleccioná una materia del mapa para consultar sus correlativas, actualizar su estado, cargar notas o ver su bibliografía.</p>
+          </div>
+        `;
+        return;
+      }
+
+      drawer.classList.remove("drawer-hidden-mobile");
+      if (backdrop) backdrop.classList.add("open");
+
+      const sub = map[selectedId];
+      const evalInfo = evaluateSubject(sub, state);
+      const disp = getDisplayStatus(sub, evalInfo);
+      const inconsistencies = findSubjectInconsistencies(sub, state);
+      const unlocks = state.filter(s => s.reqRegular.includes(sub.id) || s.reqAprobada.includes(sub.id));
+      const isSimulatedDiff = isSimMode && realMap[sub.id] && realMap[sub.id].status !== sub.status;
+      const regInfo = sub.status === "regular" ? formatRegularityStatus(sub.regularidadVence) : null;
+
+      drawer.innerHTML = `
+        <div class="drawer-handle" aria-hidden="true"></div>
+        <div style="display:flex; justify-content:space-between; align-items:start; gap:8px; margin-bottom:10px;">
+          <div>
+            <span style="font-size:0.75rem; color:var(--text-soft); font-weight:700;">${escapeHtml(sub.code)} • ${sub.year}.º Año</span>
+            <h3 style="font-size:1.1rem; font-weight:800; margin-top:2px;">${escapeHtml(sub.name)}</h3>
+          </div>
+          <div style="display:flex; align-items:start; gap:6px;">
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+              <span class="badge ${disp.cls}">${disp.icon ? iconSvg(disp.icon) : ""}${escapeHtml(disp.label)}</span>
+              ${isSimulatedDiff ? `<span class="badge st-sim">Simulado</span>` : ""}
+            </div>
+            <button type="button" class="drawer-close-btn" data-action="close-drawer" aria-label="Cerrar ficha">
+              ${iconSvg("close")}
+            </button>
+          </div>
+        </div>
+
+        <div class="drawer-section">
+          <label class="field-label" for="statusSelect" style="text-transform:uppercase; letter-spacing:0.04em; color:var(--text-soft);">
+            Cambiar estado ${isSimMode ? "(Simulación)" : ""}
+          </label>
+          <select id="statusSelect" class="form-select">
+            <option value="no_cursada" ${sub.status === "no_cursada" ? "selected" : ""}>No cursada</option>
+            <option value="cursando" ${sub.status === "cursando" ? "selected" : ""}>Cursando actualmente</option>
+            <option value="regular" ${sub.status === "regular" ? "selected" : ""}>Regularizada (final pendiente)</option>
+            <option value="aprobada" ${sub.status === "aprobada" ? "selected" : ""}>Aprobada / Promocionada</option>
+            <option value="recursando" ${sub.status === "recursando" ? "selected" : ""}>Recursando</option>
+          </select>
+
+          ${sub.status === "aprobada" ? `
+            <div class="field-group">
+              <label class="field-label" for="gradeInput">Nota final (opcional; si queda vacía no entra en el promedio)</label>
+              <input id="gradeInput" type="number" class="form-input tabular" min="1" max="10" step="0.5"
+                     placeholder="Ingresá la nota (1 a 10)"
+                     value="${sub.grade !== null ? escapeHtml(sub.grade) : ""}" />
+            </div>
+          ` : ""}
+
+          ${sub.status === "recursando" ? `
+            <div class="field-group">
+              <label class="field-label" for="attemptsInput">Cantidad de intentos registrados</label>
+              <input id="attemptsInput" type="number" class="form-input tabular" min="1" max="20" step="1"
+                     value="${escapeHtml(sub.attempts || 2)}" />
+            </div>
+          ` : ""}
+
+          ${sub.status === "regular" ? `
+            <div class="field-group">
+              <label class="field-label" for="regDateInput">Vencimiento de la regularidad</label>
+              <input id="regDateInput" type="date" class="form-input tabular"
+                     value="${sub.regularidadVence ? escapeHtml(sub.regularidadVence) : ""}" />
+            </div>
+          ` : ""}
+
+          ${inconsistencies.upstream.length > 0 ? `
+            <div class="notice-box warn">
+              <strong>${iconSvg("alert")} Aviso de correlativas (no bloqueante):</strong>
+              <ul>${inconsistencies.upstream.map(msg => `<li>${escapeHtml(msg)}</li>`).join("")}</ul>
+            </div>
+          ` : ""}
+
+          ${inconsistencies.downstream.length > 0 ? `
+            <div class="notice-box danger">
+              <strong>${iconSvg("alert")} Materias dependientes inconsistentes con este estado:</strong>
+              <ul>
+                ${inconsistencies.downstream.map(d => `<li>${escapeHtml(d.name)} (actualmente: ${escapeHtml(d.status)})</li>`).join("")}
+              </ul>
+            </div>
+          ` : ""}
+
+          ${!evalInfo.canCursar && inconsistencies.upstream.length === 0 ? `
+            <p style="font-size:0.78rem; color:var(--danger-text); margin-top:8px; display:flex; align-items:center; gap:6px;">
+              ${iconSvg("alert")} Faltan regularizar: ${escapeHtml(evalInfo.missingReg.map(m => m.name).join(", "))}
+            </p>
+          ` : ""}
+          ${evalInfo.canCursar && !evalInfo.canFinal && inconsistencies.upstream.length === 0 ? `
+            <p style="font-size:0.78rem; color:var(--warn-text); margin-top:8px; display:flex; align-items:center; gap:6px;">
+              ${iconSvg("info")} Podés cursar, pero para rendir final necesitás aprobar: ${escapeHtml(evalInfo.missingAprob.map(m => m.name).join(", "))}
+            </p>
+          ` : ""}
+        </div>
+
+        <div class="drawer-section">
+          <h4>Condición académica</h4>
+          <div class="meta-grid">
+            <div class="meta-box"><span>Promocionable</span><strong>${sub.promo ? `Sí (prom. ${escapeHtml(sub.promoMin)}+)` : "No (final oblig.)"}</strong></div>
+            <div class="meta-box"><span>Parciales</span><strong>${escapeHtml(sub.partials)} evaluaciones</strong></div>
+            <div class="meta-box"><span>Período</span><strong>${escapeHtml(sub.term)}</strong></div>
+            <div class="meta-box"><span>Nota final</span><strong>${sub.grade !== null ? escapeHtml(sub.grade) : "Sin cargar"}</strong></div>
+            ${sub.status === "recursando" ? `<div class="meta-box"><span>Intentos</span><strong>${escapeHtml(sub.attempts || 2)}.º intento</strong></div>` : ""}
+          </div>
+          ${regInfo ? `<p style="font-size:0.78rem; color:${regInfo.days < 0 ? "var(--danger-text)" : "var(--warn-text)"}; margin-top:8px; display:flex; align-items:center; gap:6px;">${iconSvg("clock")} ${escapeHtml(regInfo.text)}</p>` : ""}
+        </div>
+
+        <div class="drawer-section">
+          <h4>Correlativas necesarias</h4>
+          <div class="corr-list">
+            ${sub.reqRegular.length === 0 && sub.reqAprobada.length === 0 ? `<span style="font-size:0.8rem; color:var(--text-muted);">Sin correlativas previas (materia inicial).</span>` : ""}
+            ${Array.from(new Set([...sub.reqRegular, ...sub.reqAprobada])).map(id => {
+              const req = map[id];
+              if (!req) {
+                return `<div class="corr-pill corr-pill-static"><span>Materia faltante (${escapeHtml(id)})</span><span class="badge st-bloqueada">No encontrada</span></div>`;
+              }
+              const needAprob = sub.reqAprobada.includes(id);
+              const reqEval = getDisplayStatus(req, evaluateSubject(req, state));
+              return `
+                <button type="button" class="corr-pill" data-action="select-subject" data-id="${escapeHtml(req.id)}">
+                  <span>${escapeHtml(req.name)} <small style="color:var(--text-soft)">(${needAprob ? "Aprobada p/ final" : "Regular"})</small></span>
+                  <span class="badge ${reqEval.cls}">${reqEval.icon ? iconSvg(reqEval.icon) : ""}${escapeHtml(reqEval.label)}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </div>
+
+        <div class="drawer-section">
+          <h4>Destraba hacia adelante (${unlocks.length})</h4>
+          <div class="corr-list">
+            ${unlocks.length === 0 ? `<span style="font-size:0.8rem; color:var(--text-muted);">Materia terminal del plan.</span>` : ""}
+            ${unlocks.map(u => `
+              <button type="button" class="corr-pill" data-action="select-subject" data-id="${escapeHtml(u.id)}">
+                <span>${iconSvg("arrow")} ${escapeHtml(u.name)}</span>
+                <span style="font-size:0.75rem; color:var(--text-soft);">${u.year}.º Año</span>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+
+        <div class="drawer-section">
+          <h4>Bibliografía y recursos</h4>
+          <p style="font-size:0.82rem; color:var(--text-muted);">${escapeHtml(sub.biblio || "Sin bibliografía cargada.")}</p>
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // RENDER PLANIFICADOR CONECTADO AL ESTADO ACTUAL
+    // =========================================================
+    function renderPlanner() {
+      const container = document.getElementById("plannerContent");
+      if (!container) return;
+
+      const state = getState();
+      const activeCursando = state.filter(s => s.status === "cursando");
+      const activeRecursando = state.filter(s => s.status === "recursando");
+      const activeRegular = state.filter(s => s.status === "regular");
+
+      const tasks = [];
+      activeCursando.forEach(s => {
+        tasks.push({
+          sub: s,
+          hours: 4,
+          cls: "block-fixed",
+          tag: "Cursando (4 h/sem)",
+          detail: "Cursada y práctica semanal"
+        });
+      });
+      activeRecursando.forEach(s => {
+        tasks.push({
+          sub: s,
+          hours: 5,
+          cls: "block-danger",
+          tag: `Recursando • ${s.attempts || 2}.º intento (5 h/sem)`,
+          detail: "Refuerzo de cursada y ejercitación"
+        });
+      });
+      activeRegular.forEach(s => {
+        const days = s.regularidadVence ? calcDaysUntil(s.regularidadVence) : null;
+        const urgent = days !== null && days <= 90;
+        const hrs = urgent ? 4 : 3;
+        tasks.push({
+          sub: s,
+          hours: hrs,
+          cls: urgent ? "block-exam" : "block-study",
+          tag: `Final pendiente (${hrs} h/sem)`,
+          detail: days !== null
+            ? (days < 0 ? `Regularidad vencida hace ${Math.abs(days)} días` : `Regularidad vence en ${days} días`)
+            : "Preparación para mesa de final"
+        });
+      });
+
+      const usingFallback = tasks.length === 0;
+      const estimatedHours = usingFallback ? 12 : tasks.reduce((sum, t) => sum + t.hours, 0);
+      const diff = plannerWeeklyHours - estimatedHours;
+      const overloaded = diff < 0;
+
+      const daysLabels = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes / Sábado"];
+      const columns = [[], [], [], [], []];
+
+      if (!usingFallback) {
+        tasks.forEach((task, idx) => {
+          columns[idx % 5].push(task);
+        });
+      }
+
+      const statusBadge = overloaded
+        ? `<span class="badge st-recursando tabular">${iconSvg("alert")} Sobrecarga: faltan ${Math.abs(diff)} hs/sem</span>`
+        : `<span class="badge st-aprobada tabular">${iconSvg("check")} Carga realista: sobran ${diff} hs libres</span>`;
+
+      const fallbackColumnsHtml = `
+        <div class="day-col">
+          <h4>Lunes</h4>
+          <div class="block-fixed"><strong class="block-time">18:00 - 21:00</strong><br>Cursada ejemplo: Algoritmos II</div>
+          <div class="block-study"><strong class="block-time">21:30 - 22:30</strong><br>Repaso ejemplo: Práctica de árboles</div>
+        </div>
+        <div class="day-col">
+          <h4>Martes</h4>
+          <div class="block-study"><strong class="block-time">19:00 - 21:00</strong><br>Final ejemplo: Análisis Matemático I</div>
+        </div>
+        <div class="day-col">
+          <h4>Miércoles</h4>
+          <div class="block-fixed"><strong class="block-time">18:00 - 21:00</strong><br>Cursada ejemplo: Física I</div>
+          <div class="block-exam"><strong class="block-time">Parcial de ejemplo</strong><br>Física I — Cinemática y Dinámica</div>
+        </div>
+        <div class="day-col">
+          <h4>Jueves</h4>
+          <div class="block-study"><strong class="block-time">19:00 - 21:30</strong><br>Ejercicios parcial Física I</div>
+        </div>
+        <div class="day-col">
+          <h4>Viernes / Sábado</h4>
+          <div class="block-study"><strong class="block-time">Sáb 10:00 - 12:30</strong><br>Modelo de final Análisis I</div>
+          <div class="block-fixed"><strong class="block-time">Sáb 15:00 - 16:30</strong><br>Lectura bibliografía Base de Datos</div>
+        </div>
+      `;
+
+      const activeColumnsHtml = daysLabels.map((dayName, idx) => `
+        <div class="day-col">
+          <h4>${dayName}</h4>
+          ${columns[idx].length === 0
+            ? `<p style="font-size:0.78rem; color:var(--text-soft);">Día libre para descanso o repaso liviano.</p>`
+            : columns[idx].map(item => `
+              <div class="${item.cls}">
+                <strong class="block-time">${escapeHtml(item.tag)}</strong><br>
+                <span>${escapeHtml(item.sub.name)}</span><br>
+                <small style="color:var(--text-muted);">${escapeHtml(item.detail)}</small>
+              </div>
+            `).join("")}
+        </div>
+      `).join("");
+
+      container.innerHTML = `
+        <div class="card-title">
+          <span class="tabular">Plan de estudio semanal (Estimado: ${estimatedHours} hs / Disponibles: ${plannerWeeklyHours} hs)</span>
+          ${statusBadge}
+        </div>
+
+        <div class="planner-controls">
+          <label class="planner-hours-wrap" for="weeklyHoursInput">
+            Horas disponibles por semana:
+            <input id="weeklyHoursInput" type="number" class="form-input planner-hours-input" min="1" max="80" step="1" value="${plannerWeeklyHours}" />
+          </label>
+          <span class="tabular" style="font-size:0.82rem; color:var(--text-muted);">
+            Materias activas detectadas: ${activeCursando.length} cursando • ${activeRegular.length} con final pendiente • ${activeRecursando.length} recursando
+          </span>
+        </div>
+
+        ${overloaded ? `
+          <div class="notice-box danger" style="margin-bottom:12px;">
+            <strong>${iconSvg("alert")} El tiempo estimado (${estimatedHours} hs) supera tu disponibilidad semanal (${plannerWeeklyHours} hs).</strong>
+            Considerá aumentar tus horas disponibles o priorizar las materias con vencimiento próximo.
+          </div>
+        ` : ""}
+
+        <p style="font-size:0.84rem; color:var(--text-muted);">
+          ${usingFallback
+            ? "No tenés materias en cursando, regularizada ni recursando: se muestran bloques de ejemplo como respaldo."
+            : "Distribución automática generada a partir de tus materias en curso, recursadas y finales pendientes."}
+        </p>
+
+        <div class="planner-grid">
+          ${usingFallback ? fallbackColumnsHtml : activeColumnsHtml}
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // ACCIONES E INTERACTIVIDAD
+    // =========================================================
+    function refreshAll() {
+      renderDashboard();
+      renderMap();
+      renderDrawer();
+      renderPlanner();
+    }
+
+    function changeStatus(id, newStatus, selectEl) {
+      const state = getState();
+      const sub = state.find(s => s.id === id);
+      if (!sub) return;
+
+      const prevStatus = sub.status;
+      if (prevStatus === "aprobada" && newStatus !== "aprobada" && sub.grade !== null) {
+        const ok = confirm(`"${sub.name}" tiene una nota cargada (${sub.grade}). Si cambiás el estado se borrará la nota. ¿Querés continuar?`);
+        if (!ok) {
+          if (selectEl) selectEl.value = prevStatus;
+          return;
+        }
+      }
+
+      sub.status = newStatus;
+
+      if (newStatus !== "aprobada") {
+        sub.grade = null;
+      }
+
+      if (newStatus === "recursando" && prevStatus !== "recursando") {
+        sub.attempts = Math.max(2, (Number(sub.attempts) || 1) + 1);
+      } else if (newStatus === "cursando" && (!sub.attempts || sub.attempts < 1)) {
+        sub.attempts = 1;
+      } else if (newStatus === "no_cursada") {
+        sub.attempts = 0;
+      }
+
+      if (!isSimMode) saveRealState();
+      refreshAll();
+
+      if (newStatus === "aprobada") {
+        const gradeInput = document.getElementById("gradeInput");
+        if (gradeInput) gradeInput.focus();
+      }
+    }
+
+    function toggleSimulation() {
+      isSimMode = !isSimMode;
+      const banner = document.getElementById("simBanner");
+      const btn = document.getElementById("simBtn");
+
+      if (isSimMode) {
+        simState = cloneData(realState);
+        banner.classList.add("active");
+        btn.classList.add("btn-sim-active");
+        btn.innerHTML = `${iconSvg("zap")} Simulando...`;
+      } else {
+        simState = null;
+        banner.classList.remove("active");
+        btn.classList.remove("btn-sim-active");
+        btn.innerHTML = `${iconSvg("flask")} Simular "¿Qué pasa si?"`;
+      }
+      updateHeaderHeightVar();
+      refreshAll();
+    }
+
+    function resetSimulation() {
+      if (!isSimMode) return;
+      simState = cloneData(realState);
+      refreshAll();
+    }
+
+    function applySimulationToReal() {
+      if (!isSimMode || !simState) return;
+      if (!confirm("¿Querés aplicar todos los cambios de la simulación a tu historial real?")) return;
+      realState = cloneData(simState);
+      saveRealState();
+      toggleSimulation();
+    }
+
+    function switchView(viewId, btnEl) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll("#mainNav .nav-btn").forEach(b => {
+        b.classList.remove("active");
+        b.setAttribute("aria-selected", "false");
+      });
+      const targetView = document.getElementById("view-" + viewId);
+      if (targetView) targetView.classList.add("active");
+      if (btnEl) {
+        btnEl.classList.add("active");
+        btnEl.setAttribute("aria-selected", "true");
+      }
+      if (viewId === "mapa") requestAnimationFrame(drawLines);
+    }
+
+    function openSubjectInMap(id) {
+      selectedId = id;
+      const mapBtn = document.querySelector('#mainNav .nav-btn[data-view="mapa"]');
+      switchView("mapa", mapBtn);
+      updateMapSelectionClasses();
+      renderDrawer();
+    }
+
+    function clearSelection() {
+      if (selectedId === null) return;
+      selectedId = null;
+      updateMapSelectionClasses();
+      renderDrawer();
+    }
+
+    function exportJson() {
+      const payload = {
+        config: careerConfig,
+        subjects: realState
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "ruta-academica-plan.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJsonFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ""));
+          const subjectsArr = Array.isArray(parsed) ? parsed : parsed?.subjects;
+          if (!Array.isArray(subjectsArr) || subjectsArr.length === 0) {
+            alert("El archivo JSON no contiene una lista válida de materias.");
+            return;
+          }
+          const valid = subjectsArr.every(s => s && typeof s.id === "string" && typeof s.name === "string");
+          if (!valid) {
+            alert("Cada materia del JSON debe tener al menos 'id' y 'name'.");
+            return;
+          }
+          realState = subjectsArr.map(normalizeSubject);
+          if (!Array.isArray(parsed) && parsed?.config && typeof parsed.config === "object") {
+            careerConfig = { ...DEFAULT_CONFIG, ...parsed.config };
+          }
+          if (isSimMode) {
+            simState = cloneData(realState);
+          }
+          selectedId = null;
+          prevHabilitadaIds = null;
+          saveRealState();
+          refreshAll();
+        } catch (err) {
+          alert("No se pudo leer el archivo JSON. Verificá que el formato sea correcto.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetToExample() {
+      if (!confirm("¿Restablecer el plan de ejemplo original? Se perderán los cambios guardados en tu historial real.")) return;
+      realState = cloneData(initialSubjects).map(normalizeSubject);
+      careerConfig = { ...DEFAULT_CONFIG };
+      selectedId = null;
+      prevHabilitadaIds = null;
+      if (isSimMode) {
+        simState = cloneData(realState);
+      }
+      saveRealState();
+      refreshAll();
+    }
+
+    // =========================================================
+    // MENÚ DESPLEGABLE "DATOS" (Accesible con teclado)
+    // =========================================================
+    const datosBtn = document.getElementById("datosBtn");
+    const datosMenu = document.getElementById("datosMenu");
+
+    function isDatosMenuOpen() {
+      return !datosMenu.hidden;
+    }
+
+    function openDatosMenu(focusIndex = 0) {
+      datosMenu.hidden = false;
+      datosBtn.setAttribute("aria-expanded", "true");
+      const items = Array.from(datosMenu.querySelectorAll('[role="menuitem"]'));
+      if (items.length > 0) {
+        const idx = focusIndex < 0 ? items.length - 1 : Math.min(focusIndex, items.length - 1);
+        items[idx].focus();
+      }
+    }
+
+    function closeDatosMenu(returnFocus = false) {
+      if (!isDatosMenuOpen()) return;
+      datosMenu.hidden = true;
+      datosBtn.setAttribute("aria-expanded", "false");
+      if (returnFocus) datosBtn.focus();
+    }
+
+    datosBtn.addEventListener("click", () => {
+      if (isDatosMenuOpen()) {
+        closeDatosMenu(false);
+      } else {
+        openDatosMenu(0);
+      }
+    });
+
+    datosBtn.addEventListener("keydown", e => {
+      if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openDatosMenu(0);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        openDatosMenu(-1);
+      }
+    });
+
+    datosMenu.addEventListener("keydown", e => {
+      const items = Array.from(datosMenu.querySelectorAll('[role="menuitem"]'));
+      const currentIdx = items.indexOf(document.activeElement);
+
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        const nextIdx = currentIdx >= 0 ? (currentIdx + 1) % items.length : 0;
+        items[nextIdx].focus();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        const prevIdx = currentIdx >= 0 ? (currentIdx - 1 + items.length) % items.length : items.length - 1;
+        items[prevIdx].focus();
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        items[0]?.focus();
+      } else if (e.key === "End") {
+        e.preventDefault();
+        items[items.length - 1]?.focus();
+      } else if (e.key === "Tab") {
+        closeDatosMenu(false);
+      }
+    });
+
+    datosMenu.addEventListener("click", e => {
+      const item = e.target.closest("[data-action]");
+      if (!item) return;
+      const action = item.dataset.action;
+      closeDatosMenu(false);
+      if (action === "export") {
+        exportJson();
+      } else if (action === "import") {
+        document.getElementById("importFileInput").click();
+      } else if (action === "reset-example") {
+        resetToExample();
+      }
+    });
+
+    document.addEventListener("click", e => {
+      if (isDatosMenuOpen() && !e.target.closest("#datosDropdown")) {
+        closeDatosMenu(false);
+      }
+    });
+
+    // =========================================================
+    // DELEGACIÓN DE EVENTOS Y OBSERVERS
+    // =========================================================
+    document.getElementById("mainNav").addEventListener("click", e => {
+      const btn = e.target.closest(".nav-btn[data-view]");
+      if (!btn) return;
+      switchView(btn.dataset.view, btn);
+    });
+
+    document.getElementById("simBtn").addEventListener("click", toggleSimulation);
+    document.getElementById("resetSimBtn").addEventListener("click", resetSimulation);
+    document.getElementById("applySimBtn").addEventListener("click", applySimulationToReal);
+    document.getElementById("exitSimBtn").addEventListener("click", toggleSimulation);
+
+    document.getElementById("importFileInput").addEventListener("change", e => {
+      const file = e.target.files?.[0];
+      importJsonFile(file);
+      e.target.value = "";
+    });
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === "dark" ? "" : "dark";
+    });
+
+    document.getElementById("view-dashboard").addEventListener("click", e => {
+      const btn = e.target.closest('[data-action="open-map"]');
+      if (!btn) return;
+      openSubjectInMap(btn.dataset.id);
+    });
+
+    document.getElementById("dashboardToMapBtn").addEventListener("click", () => {
+      const mapBtn = document.querySelector('#mainNav .nav-btn[data-view="mapa"]');
+      switchView("mapa", mapBtn);
+    });
+
+    document.getElementById("filterPills").addEventListener("click", e => {
+      if (e.target.closest("#clearSelBtn")) {
+        clearSelection();
+        return;
+      }
+      const pill = e.target.closest(".pill[data-filter]");
+      if (!pill) return;
+      currentFilter = pill.dataset.filter;
+      document.querySelectorAll("#filterPills .pill[data-filter]").forEach(p => p.classList.remove("active"));
+      pill.classList.add("active");
+      renderMap();
+    });
+
+    document.getElementById("graphViewport").addEventListener("click", e => {
+      const card = e.target.closest(".node-card");
+      if (card) {
+        selectedId = card.dataset.id;
+        updateMapSelectionClasses();
+        renderDrawer();
+        return;
+      }
+      clearSelection();
+    });
+
+    document.getElementById("drawerBackdrop").addEventListener("click", clearSelection);
+
+    const drawerEl = document.getElementById("subjectDrawer");
+
+    drawerEl.addEventListener("click", e => {
+      const closeBtn = e.target.closest('[data-action="close-drawer"]');
+      if (closeBtn) {
+        clearSelection();
+        return;
+      }
+      const pill = e.target.closest('[data-action="select-subject"]');
+      if (!pill) return;
+      selectedId = pill.dataset.id;
+      updateMapSelectionClasses();
+      renderDrawer();
+    });
+
+    drawerEl.addEventListener("change", e => {
+      const state = getState();
+      const sub = state.find(s => s.id === selectedId);
+      if (!sub) return;
+
+      if (e.target.id === "statusSelect") {
+        changeStatus(sub.id, e.target.value, e.target);
+      } else if (e.target.id === "regDateInput") {
+        sub.regularidadVence = e.target.value || null;
+        if (!isSimMode) saveRealState();
+        refreshAll();
+      } else if (e.target.id === "gradeInput") {
+        const val = e.target.value.trim();
+        sub.grade = val === "" ? null : Math.min(10, Math.max(1, Number(val)));
+        if (!isSimMode) saveRealState();
+        refreshAll();
+      } else if (e.target.id === "attemptsInput") {
+        const val = parseInt(e.target.value, 10);
+        sub.attempts = Number.isFinite(val) && val >= 1 ? val : 1;
+        if (!isSimMode) saveRealState();
+        refreshAll();
+      }
+    });
+
+    drawerEl.addEventListener("input", e => {
+      const state = getState();
+      const sub = state.find(s => s.id === selectedId);
+      if (!sub) return;
+
+      if (e.target.id === "gradeInput") {
+        const val = e.target.value.trim();
+        sub.grade = val === "" ? null : Number(val);
+        if (!isSimMode) saveRealState();
+        renderDashboard();
+      } else if (e.target.id === "attemptsInput") {
+        const val = parseInt(e.target.value, 10);
+        if (Number.isFinite(val) && val >= 1) {
+          sub.attempts = val;
+          if (!isSimMode) saveRealState();
+        }
+      }
+    });
+
+    document.getElementById("plannerContent").addEventListener("change", e => {
+      if (e.target.id !== "weeklyHoursInput") return;
+      const val = parseInt(e.target.value, 10);
+      plannerWeeklyHours = Number.isFinite(val) && val >= 1 ? Math.min(80, val) : 14;
+      renderPlanner();
+    });
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        if (isDatosMenuOpen()) {
+          closeDatosMenu(true);
+          return;
+        }
+        clearSelection();
+      }
+    });
+
+    // ResizeObserver sobre .sticky-shell para calcular --header-h dinámicamente
+    const stickyShellEl = document.getElementById("stickyShell");
+    function updateHeaderHeightVar() {
+      if (!stickyShellEl) return;
+      const h = Math.round(stickyShellEl.getBoundingClientRect().height);
+      document.documentElement.style.setProperty("--header-h", `${h}px`);
+    }
+    if (typeof ResizeObserver !== "undefined" && stickyShellEl) {
+      const headerObserver = new ResizeObserver(() => {
+        updateHeaderHeightVar();
+      });
+      headerObserver.observe(stickyShellEl);
+    }
+    updateHeaderHeightVar();
+
+    // ResizeObserver sobre #graphCanvas para redibujar líneas SVG sin setTimeout
+    const graphCanvasEl = document.getElementById("graphCanvas");
+    if (typeof ResizeObserver !== "undefined" && graphCanvasEl) {
+      const graphObserver = new ResizeObserver(() => {
+        if (document.getElementById("view-mapa").classList.contains("active")) {
+          requestAnimationFrame(drawLines);
+        }
+      });
+      graphObserver.observe(graphCanvasEl);
+    }
+
+    // Inicializar
+    refreshAll();
+  </script>
+</body>
+</html>
