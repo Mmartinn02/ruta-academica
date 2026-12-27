@@ -18,7 +18,13 @@ Notas:
 
 ## Cómo se aplican las correlatividades (IUA)
 
-- **Para cursar** una materia: cumplir el régimen de correlatividad (la correlativa tiene que estar regular o aprobada). Fuente: Reglamento del Alumno 2026, 7.1, y página "Inscripción en Materias" de la Facultad.
-- **Para rendir el final**: tener las correlativas **aprobadas**. Fuente: página "Inscripción en Exámenes Finales" de la Facultad ("Tener aprobada las asignaturas según el régimen de correlatividades para rendir") y Reglamento del Alumno 2026, 7.4.
+Fuentes: Reglamento del Alumno CRUC IUA 2026 (Título VII) e instructivos de la Facultad de Ingeniería.
 
-Por lo tanto, la única lista de correlativas del plan se usa igual para `reqRegular` y `reqAprobada`.
+- **Inscripción a materias (para cursar)**: el reglamento exige "cumplir el régimen de correlatividad vigente" (§7.1, https://reglamento.iua.edu.ar/?page_id=285). La Facultad no detalla en qué estado debe estar la correlativa; la regla que usamos (y la del prototipo) es que esté **regular o aprobada** → `reqRegular`.
+- **Inscripción a exámenes finales (para rendir)**: el reglamento exige "cumplir régimen de correlatividad" (§7.4.1–7.4.3, https://reglamento.iua.edu.ar/?page_id=291) y la Facultad lo precisa: "Tener aprobada las asignaturas según el régimen de correlatividades para rendir" (https://fi.iua.edu.ar/?page_id=283) → `reqAprobada`.
+- Por lo tanto, la única lista de correlativas del plan se usa igual para `reqRegular` y `reqAprobada`.
+
+### Fuera de alcance por ahora
+
+- §4.1 "Estudiante regular" (https://reglamento.iua.edu.ar/?page_id=219): condiciones generales de regularidad (aprobar al menos 2 materias en 2 años consecutivos, no superar el doble del plazo de duración de la carrera, no tener más del 33% de aplazos, etc.). No son reglas de correlatividad.
+- Vigencia de la regularidad, modalidades de promoción y topes de exámenes libres (§7.2.2 y §7.4.3).
